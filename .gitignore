@@ -2,3 +2,10 @@
 .venv/
 __pycache__/
 .DS_Store
+# Expanded analysis: downloaded data and generated files
+/expanded_analysis/source_cache/
+/expanded_analysis/outputs/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
