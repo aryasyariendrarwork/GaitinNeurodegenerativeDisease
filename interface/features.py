@@ -6,10 +6,10 @@ If the team changes how features are computed for training, change this file
 too (or import the training code here), otherwise the app will feed the model
 different numbers from the ones it learned on.
 
-The 8 features are the team's stride-time features (as in the team's
-data/processed/gait_features.csv): mean, SD, median and IQR of the stride
-interval, for the left and right foot separately, computed from the raw .ts
-file without filtering.
+The 28 features are the team's expanded gait features (expanded_gait_seconds in
+the expanded analysis): mean, SD, median and IQR of each timing column measured in
+seconds (left/right stride, left/right swing, left/right stance, double support),
+computed from the raw .ts file without filtering.
 """
 
 import io
@@ -28,27 +28,27 @@ COLUMNS = [
 
 # Order matters: the model receives the features as columns in this order,
 # with exactly these names (the same column names as gait_features.csv).
-FEATURE_ORDER = [
-    "left_stride_mean_sec",
-    "left_stride_sd_sec",
-    "left_stride_median_sec",
-    "left_stride_iqr_sec",
-    "right_stride_mean_sec",
-    "right_stride_sd_sec",
-    "right_stride_median_sec",
-    "right_stride_iqr_sec",
+# The team's final "expanded gait" feature set (Carly's expanded_gait_seconds):
+# mean, SD (n-1), median and IQR (pandas linear quantiles) of each of the seven
+# timing columns measured in seconds. Order and names match the training data.
+MEASUREMENTS = [  # (training-name prefix, .ts column here, label, description)
+    ("left_stride", "left_stride_s", "Left stride", "time from left heel strike to the next"),
+    ("right_stride", "right_stride_s", "Right stride", "time from right heel strike to the next"),
+    ("left_swing", "left_swing_s", "Left swing", "time the left foot is in the air"),
+    ("right_swing", "right_swing_s", "Right swing", "time the right foot is in the air"),
+    ("left_stance", "left_stance_s", "Left stance", "time the left foot is on the ground"),
+    ("right_stance", "right_stance_s", "Right stance", "time the right foot is on the ground"),
+    ("double_support", "double_support_s", "Double support", "time both feet are on the ground"),
 ]
+STATS = [("mean", "mean", "average"), ("sd", "variability (SD)", "spread"),
+         ("median", "median", "typical value"), ("iqr", "variability (IQR)", "spread of the middle 50%")]
+
+FEATURE_ORDER = [f"{prefix}_{stat}_sec" for prefix, *_ in MEASUREMENTS for stat, *_ in STATS]
 
 # Human-readable labels for the interface: (name, description, unit, decimals).
 FEATURE_INFO = {
-    "left_stride_mean_sec": ("Left stride time (mean)", "Average duration of a left stride", " s", 2),
-    "left_stride_sd_sec": ("Left stride variability (SD)", "Spread of left stride times", " s", 3),
-    "left_stride_median_sec": ("Left stride time (median)", "Typical duration of a left stride", " s", 2),
-    "left_stride_iqr_sec": ("Left stride variability (IQR)", "Spread of the middle 50% of left strides", " s", 3),
-    "right_stride_mean_sec": ("Right stride time (mean)", "Average duration of a right stride", " s", 2),
-    "right_stride_sd_sec": ("Right stride variability (SD)", "Spread of right stride times", " s", 3),
-    "right_stride_median_sec": ("Right stride time (median)", "Typical duration of a right stride", " s", 2),
-    "right_stride_iqr_sec": ("Right stride variability (IQR)", "Spread of the middle 50% of right strides", " s", 3),
+    f"{prefix}_{stat}_sec": (f"{label} {stat_label}", f"{stat_desc.capitalize()} of {desc}", " s", 3)
+    for prefix, _, label, desc in MEASUREMENTS for stat, stat_label, stat_desc in STATS
 }
 
 MIN_STRIDES = 50            # fewer strides -> variability estimates are unreliable
@@ -116,14 +116,14 @@ def _stats(x):
 
 
 def compute_features(df):
-    """Return the 8 stride features for one participant as a dict."""
+    """Return the 28 expanded gait features for one participant as a dict."""
     feats = {}
-    for foot in ["left", "right"]:
-        mean, sd, median, iqr = _stats(df[f"{foot}_stride_s"])
-        feats[f"{foot}_stride_mean_sec"] = mean
-        feats[f"{foot}_stride_sd_sec"] = sd
-        feats[f"{foot}_stride_median_sec"] = median
-        feats[f"{foot}_stride_iqr_sec"] = iqr
+    for prefix, column, *_ in MEASUREMENTS:
+        mean, sd, median, iqr = _stats(df[column])
+        feats[f"{prefix}_mean_sec"] = mean
+        feats[f"{prefix}_sd_sec"] = sd
+        feats[f"{prefix}_median_sec"] = median
+        feats[f"{prefix}_iqr_sec"] = iqr
     return feats
 
 

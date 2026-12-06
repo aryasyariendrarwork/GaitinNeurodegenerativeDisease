@@ -5,7 +5,7 @@
 
 To connect the real model, the modelling lead only needs to:
 
-  run save_model.py (see README). It trains the final random forest on the
+  run save_model.py (see README). It trains the final MLP on the
   same participants and split as the report, saves model/model.joblib, writes
   the held-out test results to model/model_info.json and the training-set
   healthy ranges to reference_ranges.json.

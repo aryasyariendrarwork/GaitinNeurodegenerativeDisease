@@ -1,14 +1,40 @@
 {
-  "model_name": "Random forest (8 stride features)",
-  "sensitivity_pct": 90,
+  "model_name": "Neural network (MLP, 28 expanded gait features)",
+  "sensitivity_pct": 100,
   "specificity_pct": 33,
-  "auroc": 0.63,
-  "auroc_ci": "0.17-1.00",
-  "auprc": 0.82,
-  "balanced_accuracy": 0.62,
+  "auroc": 0.7,
+  "auroc_ci": "0.08-1.00",
+  "auprc": 0.85,
+  "balanced_accuracy": 0.67,
   "n_train": 50,
   "n_test": 13,
   "n_test_controls": 3,
   "threshold": 0.5,
-  "participants": "63 (hunt20 excluded)"
+  "participants": "63 (hunt20 excluded)",
+  "test_participants": [
+    "control15",
+    "hunt19",
+    "park9",
+    "park1",
+    "park14",
+    "hunt17",
+    "als10",
+    "control12",
+    "hunt16",
+    "hunt7",
+    "als8",
+    "park6",
+    "control6"
+  ],
+  "cv_auroc": 0.97,
+  "cv_auroc_sd": 0.01,
+  "repeated_split_auroc_mean": 0.91,
+  "repeated_split_auroc_sd": 0.12,
+  "repeated_split_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ]
 }

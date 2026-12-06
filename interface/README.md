@@ -9,7 +9,7 @@ Database), and the app shows:
 1. **Prediction:** whether the walking pattern more closely resembles the
    neurodegenerative-disease group or healthy controls, as a probability with a
    95% uncertainty range (from resampling the participant's strides).
-2. **Feature comparison:** each of the 8 stride features against the healthy-control range.
+2. **Feature comparison:** each of the 28 gait features against the healthy-control range.
 3. **Ranking:** which features drove this prediction.
 4. **Model reliability and limitations.**
 
@@ -28,9 +28,9 @@ The app opens in your browser at `http://localhost:8501`. Press **Ctrl + C** in 
 | File | What it does |
 |---|---|
 | `app.py` | The website: the 3 screens (Welcome → Input → Results) |
-| `features.py` | Validates uploaded files and computes the 8 stride features |
+| `features.py` | Validates uploaded files and computes the 28 gait features |
 | `model_slot.py` | ⭐ **Where the trained model plugs in** (prediction, uncertainty, ranking) |
-| `save_model.py` | Trains and saves the final random forest, its test results and healthy ranges |
+| `save_model.py` | Trains and saves the final MLP, its test results and healthy ranges |
 | `check_model.py` | Checks a saved model fits the app |
 | `model/` | Put the trained model here as `model.joblib` |
 | `reference_ranges.json` | Healthy-control ranges used in the comparison chart |
@@ -40,9 +40,13 @@ The app opens in your browser at `http://localhost:8501`. Press **Ctrl + C** in 
 
 ## Connecting the model
 
-The app uses the team's final model: a **random forest on the 8 stride features**
-(mean, SD, median and IQR of stride time for each foot), trained without hunt20
-on the same stratified 80/20 split (`random_state=42`) as the report.
+The app uses the team's final model: a **multilayer perceptron (MLP) on the 28 expanded
+gait features** (mean, SD, median and IQR of left/right stride, swing and stance time and
+of double-support time, in seconds; two hidden layers of 32 and 16 ReLU units, Adam,
+alpha = 0.001, median imputation and standardization inside the pipeline). It is identical
+to `make_model(..., "mlp")` on the `expanded_gait_seconds` set in the expanded analysis,
+trained on the same 50 development participants (hunt20 excluded; stratified 80/20 split,
+`random_state=42`).
 
 From inside `interface/`, run once:
 
@@ -51,18 +55,19 @@ python3 save_model.py --data-dir PATH/TO/gait-in-neurodegenerative-disease-datab
 python3 check_model.py PATH/TO/park1.ts
 ```
 
-`save_model.py` reads `../data/processed/gait_features.csv`, trains the random forest
-on the 80% training split, tests it **once** on the held-out 20%, and writes:
+`save_model.py` computes the 28 features from the raw `.ts` files with `features.py`
+(so app and model always match), takes participant order and labels from
+`../data/processed/gait_features.csv`, trains the MLP on the 50 development
+participants, evaluates it on the 13 held-out participants, and writes:
 - `model/model.joblib`: the trained model
-- `model/model_info.json`: the held-out test results shown on the reliability card
-- `reference_ranges.json`: healthy ranges from the **training-set** controls only
+- `model/model_info.json`: held-out test results, plus development CV and repeated-split AUROC for context
+- `reference_ranges.json`: healthy ranges from the **development-set** controls only
 
-`--data-dir` (optional) checks that `features.py` reproduces the CSV's features exactly.
 `check_model.py` confirms the saved model fits the app. Without `model/model.joblib`
 the app falls back to demo mode with labelled placeholders.
 
 Files with a faulty foot sensor (like hunt20) are rejected with a message, because
-the model was trained without missing values.
+the model was trained without them.
 
 ## Example recordings
 
